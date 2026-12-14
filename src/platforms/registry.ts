@@ -16,7 +16,7 @@ type SearchFn = (keyword: string, city: string | undefined, page: number, signal
 
 export const PLATFORM_SEARCH: Record<JobPlatform, SearchFn> = {
   zhipin: searchZhipin,
-  liepin: (keyword, _city, page, signal, timeoutMs, filters) => searchLiepin(keyword, page, signal, timeoutMs, filters),
+  liepin: (keyword, city, page, signal, timeoutMs, filters) => searchLiepin(keyword, page, signal, timeoutMs, filters, city),
   '51job': (keyword, city, page, signal, timeoutMs, filters) => search51job(keyword, city, page, signal, timeoutMs, filters),
   zhaopin: searchZhaopin
 };

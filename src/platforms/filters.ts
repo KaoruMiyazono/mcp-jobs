@@ -10,6 +10,7 @@ import type { JobPlatform } from '../config/urlConfig';
  */
 
 export type NormalizedFilters = {
+  city?: string;
   salaryMinK?: number;
   salaryMaxK?: number;
   workYear?: string;
@@ -18,6 +19,7 @@ export type NormalizedFilters = {
 };
 
 export type RawFilters = {
+  city?: string;
   salary?: string;
   workYear?: string;
   education?: string;
@@ -88,10 +90,35 @@ function jobEducationRank(job: Record<string, unknown>): number | null {
   return hit ? EDU_RANK[hit] : null;
 }
 
+function jobCityText(job: Record<string, unknown>): string {
+  const fields = [
+    job.workCity,
+    job.cityName,
+    job.city,
+    job.cityDistrict,
+    job.jobAreaString,
+    job.jobArea,
+    job.dq,
+    job.address,
+    job.area,
+    job.location,
+    job.compLocation,
+    job.workLocationText
+  ];
+  return fields
+    .filter(v => typeof v === 'string' && v.trim())
+    .map(v => String(v).trim())
+    .join(' ');
+}
+
 /** 客户端归一化过滤：字段缺失/无法解析的一律放行（宁可多给不错杀）。 */
 export function clientFilter(jobs: Array<Record<string, unknown>>, filters: NormalizedFilters): Array<Record<string, unknown>> {
   const wantsSalary = filters.salaryMinK !== undefined || filters.salaryMaxK !== undefined;
   return jobs.filter(job => {
+    if (filters.city) {
+      const cityText = jobCityText(job);
+      if (cityText && !cityText.includes(filters.city)) return false;
+    }
     if (wantsSalary) {
       const range = jobSalaryRangeK(job);
       if (range) {
@@ -158,13 +185,22 @@ export function liepinNativeFilters(filters: RawFilters): Record<string, string>
 /** 哪些平台支持哪些原生筛选（供 skill/agent 提示用户）。 */
 export const FILTER_SUPPORT: Record<JobPlatform, string[]> = {
   zhipin: ['salary', 'workYear', 'city'],
-  liepin: ['salary', 'workYear'],
-  '51job': [], // 编码无公开实证：全部走客户端过滤
-  zhaopin: []  // SSR 页参数未实证：全部走客户端过滤
+  liepin: ['salary', 'workYear', 'city'],
+  '51job': [], // 编码无公开实证：全部走客户端过滤（含城市）
+  zhaopin: ['city'] // 仅已实证城市码走原生 jl，其余全部走客户端过滤
 };
+
+export function normalizeCityName(city?: string): string | undefined {
+  if (!city) return undefined;
+  const cleaned = city.trim().replace(/市$/, '');
+  if (!cleaned || cleaned === '全国' || cleaned === '不限') return undefined;
+  return cleaned;
+}
 
 export function normalizeFilters(raw: RawFilters): NormalizedFilters {
   const out: NormalizedFilters = {};
+  const city = normalizeCityName(raw.city);
+  if (city) out.city = city;
   if (raw.salary) {
     const range = parseSalaryK(raw.salary);
     if (range) {

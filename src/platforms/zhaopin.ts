@@ -17,6 +17,16 @@ import type { RawFilters } from './filters';
 
 const INITIAL_STATE_MARKER = '__INITIAL_STATE__=';
 
+export const ZHAOPIN_CITY_CODES: Record<string, string> = {
+  '北京': '530',
+  '上海': '538',
+  '广州': '763',
+  '深圳': '765',
+  '南京': '635',
+  '苏州': '639',
+  '杭州': '653'
+};
+
 /** 从 SSR HTML 中提取 window.__INITIAL_STATE__ JSON。 */
 export function extractZhaopinState(html: string): Record<string, unknown> | null {
   const start = html.indexOf(INITIAL_STATE_MARKER);
@@ -40,7 +50,8 @@ export async function searchZhaopin(keyword: string, city: string | undefined, p
     return null;
   }
   const query = new URLSearchParams({ kw: keyword });
-  if (city) query.set('jl', city.replace(/市$/, ''));
+  const cityCode = city ? ZHAOPIN_CITY_CODES[city.trim().replace(/市$/, '')] : undefined;
+  if (cityCode) query.set('jl', cityCode);
   const targetUrl = `https://www.zhaopin.com/jobs?${query.toString()}`;
   const html = await rawCaptureDocument(cdpUrl, 'zhaopin-search', targetUrl, Math.max(timeoutMs - 2000, 8000), signal);
   if (signal?.aborted) return null;

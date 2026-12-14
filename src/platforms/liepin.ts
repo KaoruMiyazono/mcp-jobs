@@ -13,14 +13,29 @@ import type { RawFilters } from './filters';
  * 手写 fetch 会被 -1400 环境校验拒绝（新版校验含动态 token）。
  */
 
-export async function searchLiepin(keyword: string, page: number, signal?: AbortSignal, timeoutMs = 15000, filters?: RawFilters): Promise<ApiSearchResult | null> {
+export const LIEPIN_CITY_CODES: Record<string, string> = {
+  '北京': '010',
+  '上海': '020',
+  '广州': '050020',
+  '深圳': '050090',
+  '南京': '060020',
+  '苏州': '060080',
+  '杭州': '070020'
+};
+
+export async function searchLiepin(keyword: string, page: number, signal?: AbortSignal, timeoutMs = 15000, filters?: RawFilters, city?: string): Promise<ApiSearchResult | null> {
   const cdpUrl = managedCdpUrl();
   if (!(await portOpen(cdpUrl))) {
     return { status: 'login_required', jobs: [], note: '未发现托管 Chrome。调用 mcp_platform_login(platform=liepin) 拉起并登录' };
   }
-  // 原生筛选码（SPA 同源）：salaryCode/workYearCode 直接拼 URL，SPA 按筛选发起搜索
+  // 原生筛选码（SPA 同源）：dq/city/salaryCode/workYearCode 直接拼 URL，SPA 按筛选发起搜索
   const native = liepinNativeFilters(filters ?? {});
   const query = new URLSearchParams({ key: keyword, currentPage: String(page) });
+  const cityCode = city ? LIEPIN_CITY_CODES[city.trim().replace(/市$/, '')] : undefined;
+  if (cityCode) {
+    query.set('city', cityCode);
+    query.set('dq', cityCode);
+  }
   for (const [key, value] of Object.entries(native)) query.set(key, value);
   const target = `https://www.liepin.com/zhaopin/?${query.toString()}`;
   const json = await rawCaptureJson(

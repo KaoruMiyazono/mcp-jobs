@@ -138,7 +138,8 @@ function matches(text: unknown, value: string | undefined) {
 export async function searchJobSources(params: SearchParams = {}, parent?: AbortSignal): Promise<SearchResult> {
   const { keyword, city, page = 1, salary, workYear, education, jobType, maxPages = 1 } = params;
   const selected = searchSources(params);
-  const filters = normalizeFilters({ salary, workYear, education, jobType });
+  const rawFilters = { city, salary, workYear, education, jobType };
+  const filters = normalizeFilters(rawFilters);
   const pages = Math.min(Math.max(maxPages, 1), 10);
   const jobs: Job[][] = selected.map(() => []);
   const sources: SourceResult[] = selected.map(source => ({
@@ -169,7 +170,7 @@ export async function searchJobSources(params: SearchParams = {}, parent?: Abort
         const startTime = Date.now();
         let lastStatus: ApiSearchResult['status'] = 'timeout';
         for (let currentPage = page; currentPage < page + pages; currentPage++) {
-          const api = await platformApiSearch(source.name, { keyword, city, page: currentPage, filters }, signal, timeoutMs);
+          const api = await platformApiSearch(source.name, { keyword, city, page: currentPage, filters: rawFilters }, signal, timeoutMs);
           lastStatus = api?.status ?? 'timeout';
           if (api?.jobs.length) {
             for (const job of api.jobs) {

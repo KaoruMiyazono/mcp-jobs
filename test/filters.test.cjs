@@ -52,3 +52,20 @@ test('原生筛选码映射', () => {
   assert.deepEqual(liepinNativeFilters({ workYear: '1-3年', salary: '10-15万' }), { workYearCode: '1$3', salaryCode: '2' });
   assert.deepEqual(zhipinNativeFilters({ workYear: '未知格式' }), {});
 });
+
+test('clientFilter 城市二次过滤覆盖四平台字段', () => {
+  const jobs = [
+    { workCity: '苏州', title: '智联苏州岗' },
+    { workCity: '深圳', title: '智联深圳岗' },
+    { cityName: '苏州市', address: '苏州·工业园区', title: 'BOSS苏州岗' },
+    { city: '杭州-滨江区', title: '猎聘杭州岗' },
+    { jobArea: '苏州-吴中区', title: '51job苏州岗' },
+    { title: '无城市字段放行' }
+  ];
+  const out = clientFilter(jobs, normalizeFilters({ city: '苏州市' }));
+  assert.deepEqual(out.map(j => j.title), ['智联苏州岗', 'BOSS苏州岗', '51job苏州岗', '无城市字段放行']);
+
+  // 全国 / 不限 不做城市过滤
+  const all = clientFilter(jobs, normalizeFilters({ city: '全国' }));
+  assert.equal(all.length, jobs.length);
+});

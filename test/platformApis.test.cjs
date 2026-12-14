@@ -2,9 +2,11 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 
 const { harvestJobs } = require('../dist/platforms/harvest');
-const { classifyLiepinError } = require('../dist/platforms/liepin');
+const { classifyLiepinError, LIEPIN_CITY_CODES } = require('../dist/platforms/liepin');
 const { solveAcwScV3 } = require('../dist/platforms/job51');
 const { platformApiSearch } = require('../dist/platforms/registry');
+const { ZHIPIN_CITY_CODES } = require('../dist/platforms/zhipin');
+const { ZHAOPIN_CITY_CODES } = require('../dist/platforms/zhaopin');
 
 test('harvestJobs 走通 51job search-pc 嵌套包络', () => {
   const envelope = {
@@ -101,4 +103,11 @@ test('solveAcwScV3 WAF 挑战求解确定性', () => {
   assert.equal(first, solveAcwScV3(arg1), '同一 arg1 求解结果必须确定');
   assert.notEqual(first, solveAcwScV3('B4AC5C7ED1C9B2F8E3D4A5B6C7D8E9F001122334455'), '不同 arg1 结果不同');
   assert.equal(solveAcwScV3('TOOSHORT'), '', '过短输入拒绝求解');
+});
+
+test('各平台城市编码映射包含苏州并修正南京编码', () => {
+  assert.equal(ZHIPIN_CITY_CODES['苏州'], '101190400');
+  assert.equal(ZHIPIN_CITY_CODES['南京'], '101190100');
+  assert.equal(LIEPIN_CITY_CODES['苏州'], '060080');
+  assert.equal(ZHAOPIN_CITY_CODES['苏州'], '639');
 });
